@@ -1,0 +1,4 @@
+# What GitHub counts: the .inc files are 6502 assembler, the packer's one Go file is only a tool
+*.inc linguist-language=Assembly
+tools/dijkstra.go linguist-detectable=false
+third_party/** linguist-vendored

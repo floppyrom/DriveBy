@@ -1,0 +1,3 @@
+[submodule "wulf64"]
+	path = wulf64
+	url = https://github.com/floppyrom/Wulf64.git

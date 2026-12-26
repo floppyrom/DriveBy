@@ -1,0 +1,47 @@
+# The style, the build, its disks against those in disks/, and the tests that need no emulator. The
+# others need the x64sc that tools/setup.sh builds and run locally: tests/README.md.
+name: ci
+on: [push, pull_request]
+
+jobs:
+  style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/ruff-action@v3
+        with:
+          version: 0.17.8
+          args: check .
+      - run: ruff format --check .
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q 64tass
+          pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: .tools
+          key: tools-${{ hashFiles('tools/setup.sh', 'tools/dijkstra.go', 'tools/*.patch') }}
+      - run: sh tools/setup.sh --no-emulator
+      - name: Build the disks
+        run: . .tools/env.sh && python3 tools/make.py
+      - name: The same disks as in disks/
+        run: |
+          cmp build/sand/sand_08.d81 disks/driveby_disk1.d81
+          cmp build/phoenix/disk2.d81 disks/driveby_disk2.d81
+          cmp build/phoenix/disk3.d81 disks/driveby_disk3.d81
+      - name: The tests in py65
+        run: . .tools/env.sh && python3 tests/run_py65.py
+      - name: The output of what failed
+        if: failure()
+        run: tail -n 60 build/test-logs/*.log
